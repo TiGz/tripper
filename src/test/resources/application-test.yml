@@ -1,0 +1,11 @@
+spring:
+  ai:
+    mcp:
+      client:
+        enabled: false
+
+embabel:
+  security:
+    enabled: false
+
+BRAVE_API_KEY: test-api-key-for-tests

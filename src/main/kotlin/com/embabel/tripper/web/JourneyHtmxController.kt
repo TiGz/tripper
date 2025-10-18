@@ -20,9 +20,9 @@ import com.embabel.agent.core.Budget
 import com.embabel.agent.core.ProcessOptions
 import com.embabel.agent.core.Verbosity
 import com.embabel.agent.web.htmx.GenericProcessingValues
-import com.embabel.tripper.agent.JourneyTravelBrief
-import com.embabel.tripper.agent.Traveler
-import com.embabel.tripper.agent.Travelers
+import org.example.travel.agent.JourneyTravelBrief
+import org.example.travel.agent.Traveler
+import org.example.travel.agent.Travelers
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model

@@ -22,8 +22,15 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan
 import org.springframework.boot.runApplication
 
-@SpringBootApplication
-@ConfigurationPropertiesScan
+@SpringBootApplication(scanBasePackages = [
+    "com.embabel.tripper",
+    "com.embabel.agent",
+    "org.example.travel.agent"
+])
+@ConfigurationPropertiesScan(basePackages = [
+    "com.embabel.tripper",
+    "org.example.travel.agent"
+])
 @EnableAgents(
     loggingTheme = LoggingThemes.SEVERANCE,
     mcpServers = [McpServers.DOCKER_DESKTOP],

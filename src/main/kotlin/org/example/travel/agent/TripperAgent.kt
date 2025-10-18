@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.embabel.tripper.agent
+package org.example.travel.agent
 
 import com.embabel.agent.BraveImageSearchService
 import com.embabel.agent.api.annotation.*
