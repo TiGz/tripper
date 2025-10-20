@@ -5,6 +5,12 @@ spring:
         enabled: false
 
 embabel:
+  agent:
+    platform:
+      scanning:
+        bean: true  # Enable bean scanning to discover agents outside com.embabel.* packages
+        packages:
+          - org.example.travel.agent  # Scan for TripperAgent
   security:
     enabled: false
 

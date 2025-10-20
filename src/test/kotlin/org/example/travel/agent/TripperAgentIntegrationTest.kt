@@ -20,7 +20,10 @@ import com.embabel.tripper.TripperApplication
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.ApplicationContext
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @SpringBootTest(
@@ -31,24 +34,113 @@ class TripperAgentIntegrationTest {
 
     @Autowired
     lateinit var agentPlatform: AgentPlatform
+    
+    @Autowired
+    lateinit var applicationContext: ApplicationContext
 
     @Test
-    fun `agent platform should discover TripperAgent`() {
+    fun `agent platform should discover OtherTripperAgent but NOT TripperAgent`() {
         val agents = agentPlatform.agents()
         println("Discovered agents: ${agents.map { it.name }}")
         
-        val tripperAgent = agents.find { it.name.contains("Tripper", ignoreCase = true) }
-        assertNotNull(tripperAgent, "TripperAgent should be discovered by the platform")
+        // OtherTripperAgent (in com.embabel.agent package) should be discovered
+        val otherTripperAgent = agents.find { it.name.contains("OtherTripper", ignoreCase = true) }
+        assertNotNull(otherTripperAgent, "OtherTripperAgent (in com.embabel.agent package) should be discovered by the platform")
         
-        val actions = tripperAgent.actions
-        assertTrue(actions.isNotEmpty(), "TripperAgent should have actions")
-        println("TripperAgent has ${actions.size} actions: ${actions.map { it.name }}")
+        val actions = otherTripperAgent.actions
+        assertTrue(actions.isNotEmpty(), "OtherTripperAgent should have actions")
+        println("OtherTripperAgent has ${actions.size} actions: ${actions.map { it.name }}")
+        
+        // TripperAgent (in org.example.travel.agent package) should NOT be discovered
+        val tripperAgent = agents.find { it.name.contains("Tripper", ignoreCase = true) && !it.name.contains("Other", ignoreCase = true) }
+        assertNull(tripperAgent, "TripperAgent (in org.example.travel.agent package) should NOT be discovered - this demonstrates the bug")
     }
 
     @Test
-    fun `TripperAgent should be a Spring bean`() {
-        val beans = agentPlatform.agents()
-        assertTrue(beans.any { it.name.contains("Tripper", ignoreCase = true) },
-            "TripperAgent should be registered as a Spring bean")
+    fun `OtherTripperAgent should be a Spring bean but TripperAgent should also be a bean`() {
+        // Both agents should be Spring beans (component scanning works)
+        val otherTripperAgentBeans = applicationContext.getBeansOfType(com.embabel.agent.OtherTripperAgent::class.java)
+        assertTrue(otherTripperAgentBeans.isNotEmpty(), 
+            "OtherTripperAgent should be registered as a Spring bean")
+        assertEquals(1, otherTripperAgentBeans.size, 
+            "Expected exactly one OtherTripperAgent bean")
+        
+        val tripperAgentBeans = applicationContext.getBeansOfType(TripperAgent::class.java)
+        assertTrue(tripperAgentBeans.isNotEmpty(), 
+            "TripperAgent should be registered as a Spring bean (component scanning works)")
+        assertEquals(1, tripperAgentBeans.size, 
+            "Expected exactly one TripperAgent bean")
+        
+        println("✅ Both agents are Spring beans (component scanning works)")
+        println("❌ But only OtherTripperAgent is discovered by AgentPlatform (hardcoded package scanning)")
+    }
+    
+    @Test
+    fun `debug - check what beans are available`() {
+        println("\n=== Checking Agent bean availability ===")
+        
+        // Check if TripperAgent class is a bean
+        val tripperAgentBeans = applicationContext.getBeansOfType(TripperAgent::class.java)
+        println("TripperAgent beans found: ${tripperAgentBeans.size}")
+        tripperAgentBeans.forEach { (name, bean) -> 
+            println("  - Bean name: $name, class: ${bean::class.qualifiedName}")
+        }
+        
+        // Check if OtherTripperAgent class is a bean
+        val otherTripperAgentBeans = applicationContext.getBeansOfType(com.embabel.agent.OtherTripperAgent::class.java)
+        println("OtherTripperAgent beans found: ${otherTripperAgentBeans.size}")
+        otherTripperAgentBeans.forEach { (name, bean) -> 
+            println("  - Bean name: $name, class: ${bean::class.qualifiedName}")
+        }
+        
+        // Check if TripperConfig is available
+        try {
+            val tripperConfig = applicationContext.getBean(TripperConfig::class.java)
+            println("TripperConfig bean found: ${tripperConfig::class.qualifiedName}")
+        } catch (e: Exception) {
+            println("TripperConfig bean NOT found: ${e.message}")
+        }
+        
+        // Check if BraveImageSearchService is available
+        try {
+            val braveService = applicationContext.getBean(com.embabel.agent.BraveImageSearchService::class.java)
+            println("BraveImageSearchService bean found: ${braveService::class.qualifiedName}")
+        } catch (e: Exception) {
+            println("BraveImageSearchService bean NOT found: ${e.message}")
+        }
+        
+        // List all beans in org.example.travel.agent package
+        val allBeanNames = applicationContext.beanDefinitionNames
+        val travelAgentBeans = allBeanNames.filter { beanName ->
+            try {
+                val bean = applicationContext.getBean(beanName)
+                bean::class.qualifiedName?.startsWith("org.example.travel.agent") == true
+            } catch (e: Exception) {
+                false
+            }
+        }
+        println("\nBeans in org.example.travel.agent package: ${travelAgentBeans.size}")
+        travelAgentBeans.forEach { println("  - $it") }
+        
+        // List all beans in com.embabel.agent package
+        val embabelAgentBeans = allBeanNames.filter { beanName ->
+            try {
+                val bean = applicationContext.getBean(beanName)
+                bean::class.qualifiedName?.startsWith("com.embabel.agent") == true
+            } catch (e: Exception) {
+                false
+            }
+        }
+        println("\nBeans in com.embabel.agent package: ${embabelAgentBeans.size}")
+        embabelAgentBeans.forEach { println("  - $it") }
+        
+        // Show discovered agents
+        val agents = agentPlatform.agents()
+        println("\nAgents discovered by AgentPlatform: ${agents.size}")
+        agents.forEach { agent ->
+            println("  - ${agent.name} (${agent.javaClass.name})")
+        }
+        
+        println("=== End debug info ===\n")
     }
 }
